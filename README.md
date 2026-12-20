@@ -16,6 +16,8 @@ what's different in the async build.
   hardware thread).
 - **The handshake and cancellations are handled inline** on the read thread, so
   `initialize` always completes before later requests are dispatched, and
+- **Output is always valid UTF-8.** Bytes that aren't, say from a Latin-1 file a
+  tool read, go out as U+FFFD.
   `notifications/cancelled` takes effect immediately instead of waiting behind a
   busy worker.
 - **Output is serialized.** Replies and notifications from different threads go

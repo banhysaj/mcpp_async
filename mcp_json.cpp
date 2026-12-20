@@ -77,7 +77,30 @@ namespace mcpp_async {
             rj::StringBuffer sb;
             rj::Writer<rj::StringBuffer> w(sb);
             v.Accept(w);
-            return std::string(sb.GetString(), sb.GetSize());
+            return validUtf8(std::string(sb.GetString(), sb.GetSize()));
+        }
+        // JSON has to be UTF-8, but strings can come from anywhere (a Latin-1 file, a command's output):
+        // every byte that isn't part of a valid sequence becomes U+FFFD
+        std::string validUtf8(const std::string& s) {
+            std::string out;
+            size_t kept = 0; // everything before this is already in out
+            for (size_t i = 0; i < s.size();) {
+                unsigned char c = (unsigned char)s[i];
+                size_t len = c < 0x80 ? 1 : c >= 0xC2 && c <= 0xDF ? 2 : (c & 0xF0) == 0xE0 ? 3 : c >= 0xF0 && c <= 0xF4 ? 4 : 0;
+                bool ok = len != 0 && i + len <= s.size();
+                for (size_t k = 1; ok && k < len; ++k) ok = ((unsigned char)s[i + k] & 0xC0) == 0x80;
+                if (ok && len >= 3) {
+                    unsigned char d = (unsigned char)s[i + 1];
+                    // overlong forms, surrogates, and anything past U+10FFFF
+                    if ((c == 0xE0 && d < 0xA0) || (c == 0xED && d > 0x9F) || (c == 0xF0 && d < 0x90) || (c == 0xF4 && d > 0x8F)) ok = false;
+                }
+                if (ok) { i += len; continue; }
+                out.append(s, kept, i - kept);
+                out += "\xEF\xBF\xBD";
+                kept = ++i;
+            }
+            if (kept == 0) return s;
+            return out.append(s, kept, std::string::npos);
         }
         bool withinDepth(const char* text, size_t len, int maxDepth) {
             int depth = 0;

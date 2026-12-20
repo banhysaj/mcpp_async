@@ -205,7 +205,7 @@ namespace mcpp_async {
             for (size_t i = 0; i < tool.properties.size(); ++i) {
                 const ToolParameter& p = tool.properties[i];
                 const rj::Value* v = args::get(args, p.name.c_str());
-                if (!v) {
+                if (!v || v->IsNull()) { // some clients send null for an argument they leave out
                     if (p.required) { err = "Missing required argument: " + p.name; return false; }
                     continue;
                 }

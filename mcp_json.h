@@ -33,7 +33,8 @@ namespace mcpp_async {
         void addVal(rj::Value& o, const char* k, rj::Value& v, Alloc& a);              // moves v
         void addKeyVal(rj::Value& o, const std::string& key, rj::Value& v, Alloc& a);  // runtime key, moves v
         void pushStr(rj::Value& arr, const std::string& s, Alloc& a);
-        std::string serialize(const rj::Value& v);
+        std::string serialize(const rj::Value& v);                                     // always valid UTF-8
+        std::string validUtf8(const std::string& s);
         bool parseInto(const std::string& raw, rj::Value& out, Alloc& a);              // parse into a value owned by 'a'
 
         const int kMaxDepth = 128;
