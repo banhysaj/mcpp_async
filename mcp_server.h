@@ -19,6 +19,7 @@ namespace mcpp_async {
 		std::function<void(const std::string&)> notify;
 		std::shared_ptr<std::atomic<bool>> cancel;
 		std::string principal;
+		std::string session;
 	};
 
 	class RequestContext {
@@ -50,6 +51,9 @@ namespace mcpp_async {
 
 		const std::string& principal() const { return principal_; }
 
+		// tells apart HTTP clients that did the initialize handshake; empty on stdio and for stateless requests
+		const std::string& session() const { return session_; }
+
 		Server* server() const { return server_; }
 
 	private:
@@ -59,6 +63,7 @@ namespace mcpp_async {
 		Server* server_;
 		std::function<void(const std::string&)> sink_;
 		std::string principal_;
+		std::string session_;
 		const rapidjson::Value* progressToken_; // valid only for the duration of the call
 		const rapidjson::Value* inputResponses_;
 		std::string requestState_;

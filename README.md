@@ -154,9 +154,11 @@ Limits:
 - **No server-wide notifications.** `sendNotification` and
   `notifyToolsListChanged` reach stdio clients only, and `subscriptions/listen`
   isn't implemented.
-- **Older clients work without sessions.** Clients that start with `initialize`
-  are served, but they share one `Server`, so the initialized flag and log
-  level are shared too.
+- **Sessions only tell clients apart.** Clients that start with `initialize` get
+  an `Mcp-Session-Id`, and handlers see it as `ctx.session()` (empty for
+  2026-07-28 requests, which have no session). Nothing is stored for it: any id
+  is accepted, so clients keep working when the server restarts. They still
+  share one `Server`, so the log level is shared too.
 - **`setMaxThreads` doesn't apply.** HTTP requests run on cpp-httplib's own
   pool. Set `opts.threads` to size it.
 

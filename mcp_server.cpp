@@ -653,8 +653,9 @@ namespace mcpp_async {
         }
 
         // Everything else needs a completed handshake. Stateless requests carry
-        // their protocol version per-call and are an exception
-        if (!stateless && !initialized_) {
+        // their protocol version per-call and are an exception. So are scoped (HTTP) ones: initialized_
+        // isn't per client, and a client that did its handshake before a restart won't repeat it
+        if (!stateless && !scope && !initialized_) {
             if (!idV) return ""; // notification before init, ignore
             return makeError(id, kInvalidRequest, "Server not initialized");
         }
@@ -799,6 +800,7 @@ namespace mcpp_async {
                 if (scope) {
                     ctx.sink_ = scope->notify ? scope->notify : [](const std::string&) {};
                     ctx.principal_ = scope->principal;
+                    ctx.session_ = scope->session;
                 }
                 tr = entry->handlerCtx ? entry->handlerCtx(toolArgs, ctx) : ToolResult::error("Tool has no handler");
             }

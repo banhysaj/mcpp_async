@@ -11,6 +11,7 @@
 #include <condition_variable>
 #include <deque>
 #include <mutex>
+#include <random>
 #include <thread>
 
 namespace mcpp_async {
@@ -38,6 +39,14 @@ namespace mcpp_async {
             }
             for (; i < in.size(); ++i) if (in[i] != '=') return false;
             return true;
+        }
+
+        std::string newSessionId() {
+            std::random_device rd;
+            std::uniform_int_distribution<int> hex(0, 15);
+            std::string id;
+            for (int i = 0; i < 32; ++i) id += "0123456789abcdef"[hex(rd)];
+            return id;
         }
 
         bool headerText(const std::string& raw, std::string& out) {
@@ -253,6 +262,13 @@ namespace mcpp_async {
             const rj::Value* id = args::get(msg, fldId);
             std::string err;
             if (!checkHeaders(msg, info, err)) { reply(res, 400, errorBody(kHeaderMismatch, err, id)); return; }
+
+            // Clients that initialize get a session id and send it back with every request
+            scope.session = info.header("mcp-session-id");
+            if (id && args::str(msg, fldMethod) == mtdInitialize) {
+                scope.session = newSessionId();
+                res.set_header("Mcp-Session-Id", scope.session);
+            }
 
             if (!id) {
                 server.handleMessage(req.body, scope);
