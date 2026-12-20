@@ -293,27 +293,29 @@ namespace mcpp_async {
 
     int Server::run(Transport& transport) {
         transport_ = &transport;
-        ThreadPool pool(workerCount());
+        {
+            ThreadPool pool(workerCount());
 
-        std::string line;
-        while (transport.readLine(line)) {
-            Incoming in = preview(line);
+            std::string line;
+            while (transport.readLine(line)) {
+                Incoming in = preview(line);
 
-            // Notifications/cancelled and method/initialize run inline
-            if (in.method == ntfCancelled) {
-                if (!in.cancelId.empty()) markCancelled(in.cancelId);
-                continue;
+                // Notifications/cancelled, method/initialize and ping run inline, so busy workers can't hold them up
+                if (in.method == ntfCancelled) {
+                    if (!in.cancelId.empty()) markCancelled(in.cancelId);
+                    continue;
+                }
+                if (in.method == mtdInitialize || in.method == ntfInitialized || in.method == mtdPing) {
+                    handleAndSend(line);
+                    continue;
+                }
+
+                // for a normal request, register a cancel flag, then run it on the pool
+                if (!in.id.empty()) registerCancel(in.id);
+                std::string raw = line, reqId = in.id;
+                pool.submit([this, raw, reqId]() { runRequest(raw, reqId); });
             }
-            if (in.method == mtdInitialize || in.method == ntfInitialized) {
-                handleAndSend(line);
-                continue;
-            }
-
-            // for a normal request, register a cancel flag, then run it on the pool
-            if (!in.id.empty()) registerCancel(in.id);
-            std::string raw = line, reqId = in.id;
-            pool.submit([this, raw, reqId]() { runRequest(raw, reqId); });
-        }
+        } // the pool finishes what was already asked, and those replies still need the transport
 
         transport_ = 0;
         return 0;

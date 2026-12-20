@@ -14,12 +14,14 @@ what's different in the async build.
   workers, so multiple tool calls run at the same time instead of blocking each
   other. `setMaxThreads(n)` sets the worker count (`0`, the default, is one per
   hardware thread).
-- **The handshake and cancellations are handled inline** on the read thread, so
+- **The handshake, pings and cancellations are handled inline** on the read thread, so
   `initialize` always completes before later requests are dispatched, and
+  `ping` and `notifications/cancelled` take effect immediately instead of waiting
+  behind a busy worker.
+- **End of input isn't the end of the work.** When stdin closes, `run()` finishes
+  the requests it already took and sends their replies before it returns.
 - **Output is always valid UTF-8.** Bytes that aren't, say from a Latin-1 file a
   tool read, go out as U+FFFD.
-  `notifications/cancelled` takes effect immediately instead of waiting behind a
-  busy worker.
 - **Output is serialized.** Replies and notifications from different threads go
   out through a mutex, so they never interleave on stdout.
 - **Tool handlers can be cancelled.** A handler registered with `addToolCtx`
